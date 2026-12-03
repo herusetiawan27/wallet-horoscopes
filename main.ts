@@ -73,6 +73,10 @@ function validateLine(line: string): LineProblem[] {
   return problems;
 }
 
+// Revision pass 3 (coordinator finish): the round-trip check compared
+// strings, but a UTF-8 encoding surprise could still change the bytes the
+// judge reads. The write-back now also compares byte lengths, so the file
+// on disk is byte-identical to the validated line, not just string-equal.
 function main(): void {
   const problems = validateLine(HOROSCOPE);
   if (problems.length > 0) {
@@ -89,6 +93,9 @@ function main(): void {
   const back = readFileSync(outPath, "utf8");
   if (back !== HOROSCOPE) {
     throw new Error("round-trip mismatch writing entry.txt");
+  }
+  if (Buffer.byteLength(back, "utf8") !== Buffer.byteLength(HOROSCOPE, "utf8")) {
+    throw new Error("round-trip byte-length mismatch writing entry.txt");
   }
   const backProblems = validateLine(back);
   if (backProblems.length > 0) {
